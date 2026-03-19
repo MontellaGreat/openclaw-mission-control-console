@@ -44,6 +44,7 @@ import {
 import { apiDatetimeToMs, parseApiDatetime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { usePageActive } from "@/hooks/usePageActive";
+import { selectRecentActivity, selectActivityEventLabel } from "@/lib/mission-control/activity-selectors";
 
 const SSE_RECONNECT_BACKOFF = {
   baseMs: 1_000,
