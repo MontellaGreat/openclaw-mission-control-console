@@ -199,17 +199,6 @@ const sessionIdentifiers = (record: Record<string, unknown> | null): string[] =>
 const sharesSessionIdentity = (left: string[], right: string[]): boolean =>
   left.some((value) => right.includes(value));
 
-const compactNumber = (value: number): string => {
-  if (!Number.isFinite(value)) return DASH;
-  if (Math.abs(value) >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1)}m`;
-  }
-  if (Math.abs(value) >= 1_000) {
-    return `${(value / 1_000).toFixed(1)}k`;
-  }
-  return numberFormatter.format(value);
-};
-
 const formatCount = (value: number): string =>
   Number.isFinite(value) ? numberFormatter.format(Math.max(0, Math.round(value))) : "0";
 
@@ -219,140 +208,6 @@ const formatPercent = (value: number): string =>
 const formatPerDay = (total: number, days: number): string => {
   if (!Number.isFinite(total) || !Number.isFinite(days) || days <= 0) return DASH;
   return `${(total / days).toFixed(1)}/day`;
-};
-
-const toSessionSummaries = (
-  sessions: unknown[] | null | undefined,
-  mainSession: unknown,
-): SessionSummary[] => {
-  const sessionRecords = (sessions ?? []).map(toRecord).filter(Boolean) as Array<
-    Record<string, unknown>
-  >;
-  const mainRecord = toRecord(mainSession);
-  const mainIdentifiers = sessionIdentifiers(mainRecord);
-
-  if (mainRecord && mainIdentifiers.length > 0) {
-    const exists = sessionRecords.some(
-      (entry) => sharesSessionIdentity(sessionIdentifiers(entry), mainIdentifiers),
-    );
-    if (!exists) sessionRecords.unshift(mainRecord);
-  }
-
-  const uniqueRecords: Record<string, unknown>[] = [];
-  const seenIdentifiers = new Set<string>();
-
-  for (const entry of sessionRecords) {
-    const identifiers = sessionIdentifiers(entry);
-    if (identifiers.length > 0 && identifiers.some((value) => seenIdentifiers.has(value))) {
-      continue;
-    }
-    uniqueRecords.push(entry);
-    identifiers.forEach((value) => seenIdentifiers.add(value));
-  }
-
-  return uniqueRecords.map((entry, index) => {
-    const usageRecord = toRecord(entry.usage);
-    const statsRecord = toRecord(entry.stats);
-    const metricsRecord = toRecord(entry.metrics);
-    const originRecord = toRecord(entry.origin);
-    const candidateRecords = [entry, usageRecord, statsRecord, metricsRecord];
-
-    const identifiers = sessionIdentifiers(entry);
-    const key =
-      readString(entry, ["key", "session_key", "sessionKey", "id", "sessionId"]) ??
-      `session-${index}`;
-    const label = readString(entry, ["label", "name", "title"]) ?? key;
-    const channel = readStringFromRecords([entry, originRecord], [
-      "channel",
-      "source",
-      "kind",
-      "chatType",
-    ]);
-    const model = readString(entry, ["model", "model_name", "provider", "engine"]);
-    const modelProvider = readString(entry, ["modelProvider", "model_provider", "provider"]);
-    const lastSeenAt = readTimestampFromRecords(candidateRecords, [
-      "updated_at",
-      "updatedAt",
-      "last_updated_at",
-      "lastUpdatedAt",
-      "last_seen_at",
-      "lastSeen",
-      "last_seen",
-      "last_active_at",
-      "lastActiveAt",
-      "lastActivityAt",
-      "activityAt",
-      "created_at",
-      "createdAt",
-    ]);
-
-    const usedTokens = readNumberFromRecords(candidateRecords, [
-      "used",
-      "used_tokens",
-      "tokens",
-      "current",
-      "token_count",
-      "tokenCount",
-      "totalTokens",
-      "total_tokens",
-      "inputTokens",
-      "input_tokens",
-    ]);
-    const maxTokens = readNumberFromRecords(candidateRecords, [
-      "max",
-      "limit",
-      "token_limit",
-      "capacity",
-      "max_tokens",
-      "maxTokens",
-      "context_window",
-      "contextWindow",
-      "contextTokens",
-      "context_tokens",
-      "maxContextTokens",
-      "max_context_tokens",
-    ]);
-
-    const pctFromPayload = readNumberFromRecords(candidateRecords, [
-      "pct",
-      "percent",
-      "ratio_pct",
-      "ratioPct",
-      "token_pct",
-      "usage_pct",
-      "percentUsed",
-      "contextPercent",
-    ]);
-    const usagePct = Number.isFinite(pctFromPayload ?? NaN)
-      ? Math.max(0, Math.min(100, Math.round(pctFromPayload ?? 0)))
-      : usedTokens !== null && maxTokens !== null && maxTokens > 0
-        ? Math.max(0, Math.min(100, Math.round((usedTokens / maxTokens) * 100)))
-        : 0;
-
-    const usage =
-      usedTokens !== null && maxTokens !== null
-        ? `${compactNumber(usedTokens)}/${compactNumber(maxTokens)} (${usagePct}%)`
-        : usedTokens !== null
-          ? `${compactNumber(usedTokens)} tokens`
-          : DASH;
-
-    const subtitleBits = [channel, model].filter(Boolean) as string[];
-    const subtitle = subtitleBits.length > 0 ? subtitleBits.join(" · ") : "Session";
-    const modelWithProvider =
-      modelProvider && model && modelProvider !== model ? `${model} · ${modelProvider}` : model;
-    const subtitleWithProvider = [channel, modelWithProvider].filter(Boolean).join(" · ");
-
-    return {
-      key,
-      title: label,
-      subtitle: subtitleWithProvider || subtitle,
-      usage,
-      lastSeenAt,
-      isMain:
-        mainIdentifiers.length > 0 &&
-        sharesSessionIdentity(identifiers, mainIdentifiers),
-    };
-  });
 };
 
 function TopMetricCard({
@@ -640,10 +495,9 @@ export default function DashboardPage() {
       gatewaySnapshots.flatMap((snapshot) => {
         if (snapshot.requestError) return [];
         const sourceLabel = snapshot.gatewayUrl || snapshot.boardName;
-        return toSessionSummaries(snapshot.sessions, snapshot.mainSession).map((session) => ({
+        return toSessionSummaries(snapshot.sessions, snapshot.mainSession, sourceLabel).map((session) => ({
           ...session,
           key: `${snapshot.gatewayId}:${session.key}`,
-          subtitle: `${sourceLabel} · ${session.subtitle}`,
         }));
       }),
     [gatewaySnapshots],
@@ -739,94 +593,41 @@ export default function DashboardPage() {
           ? "warning"
           : "danger";
 
-  const workloadRows: SummaryRow[] = [
-    {
-      label: "Total work items",
-      value: formatCount(tasksTotal),
-    },
-    {
-      label: "Inbox",
-      value: formatCount(inboxTasksMetric),
-    },
-    {
-      label: "In progress",
-      value: formatCount(inProgressTasksMetric),
-      tone: inProgressTasksMetric > 0 ? "warning" : "default",
-    },
-    {
-      label: "In review",
-      value: formatCount(reviewTasksMetric),
-    },
-    {
-      label: "Completed",
-      value: formatCount(doneTasksMetric),
-      tone: doneTasksMetric > 0 ? "success" : "default",
-    },
-  ];
-
-  const throughputRows: SummaryRow[] = [
-    {
-      label: "Completed tasks",
-      value: formatCount(throughputTotal),
-    },
-    { label: "Average throughput", value: formatPerDay(throughputTotal, DASHBOARD_RANGE_DAYS) },
-    {
-      label: "Error rate",
-      value: formatPercent(errorRateMetric),
-      tone: errorRateMetric > 0 ? "warning" : "success",
-    },
-    {
-      label: "Completion consistency",
-      value: `${formatCount(completionDaysCount)} active days`,
-      tone: completionDaysCount >= Math.ceil(DASHBOARD_RANGE_DAYS * 0.75) ? "success" : "default",
-    },
-    {
-      label: "Review backlog ratio",
-      value:
-        reviewBacklogRatio !== null
-          ? `${reviewBacklogRatio.toFixed(2)}x`
-          : reviewTasksMetric > 0
-            ? "∞"
-            : "0.00x",
-      tone:
-        reviewBacklogRatio !== null
-          ? reviewBacklogRatio > 1
-            ? "warning"
-            : "success"
-          : reviewTasksMetric > 0
-            ? "warning"
-            : "success",
-    },
-  ];
-
-  const gatewayRows: SummaryRow[] = [
-    { label: "Gateway status", value: gatewayStatusLabel, tone: gatewayStatusTone },
-    { label: "Configured gateways", value: formatCount(gatewayTargets.length) },
-    {
-      label: "Connected gateways",
-      value: formatCount(gatewayConnectedCount),
-      tone: gatewayConnectedCount > 0 ? "success" : "default",
-    },
-    {
-      label: "Unavailable gateways",
-      value: formatCount(gatewayUnavailableCount),
-      tone: gatewayUnavailableCount > 0 ? "danger" : "default",
-    },
-    {
-      label: "Gateways with issues",
-      value: formatCount(gatewayHealthErrorCount + gatewayDisconnectedCount),
-      tone: gatewayHealthErrorCount + gatewayDisconnectedCount > 0 ? "warning" : "success",
-    },
-  ];
-
-  const operatorSummary =
-    gatewayConnectedCount === 0 && gatewayTargets.length > 0
-      ? "网关未连通，当前优先检查网关配置与连接状态。"
-      : pendingApprovalsTotal > 0
-        ? `当前有 ${formatCount(pendingApprovalsTotal)} 个待审批事项，优先处理阻塞任务。`
-        : errorRateMetric > 0
-          ? `近 ${DASHBOARD_RANGE_LABEL} 内存在异常波动，建议优先查看最近活动与失败任务。`
-          : "系统整体稳定，可以继续查看任务流、节点与会话状态。";
+  const derived = useMemo(
+    () =>
+      buildDashboardDerivedState({
+        agentsLength: agents.length,
+        onlineAgents,
+        inboxTasksMetric,
+        inProgressTasksMetric,
+        reviewTasksMetric,
+        doneTasksMetric,
+        tasksInProgressMetric,
+        errorRateMetric,
+        throughputTotal,
+        completionDaysCount,
+        gatewayTargetsLength: gatewayTargets.length,
+        gatewaySnapshots,
+        pendingApprovalsTotal,
+        recentLogs,
+      }),
+    [
+      agents.length,
+      onlineAgents,
+      inboxTasksMetric,
+      inProgressTasksMetric,
+      reviewTasksMetric,
+      doneTasksMetric,
+      tasksInProgressMetric,
+      errorRateMetric,
+      throughputTotal,
+      completionDaysCount,
+      gatewayTargets.length,
+      gatewaySnapshots,
+      pendingApprovalsTotal,
+      recentLogs,
+    ],
+  );
   const pendingApprovalItems = metrics?.pending_approvals.items ?? [];
   const pendingApprovalsTotal = metrics?.pending_approvals.total ?? 0;
   const hasPendingApprovals = pendingApprovalItems.length > 0;
@@ -965,7 +766,7 @@ export default function DashboardPage() {
             <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
               <InfoBlock
                 title="Workload"
-                rows={workloadRows}
+                rows={derived.workloadRows}
               />
               <InfoBlock
                 title="Throughput"
@@ -978,7 +779,7 @@ export default function DashboardPage() {
                   text: gatewayStatusLabel,
                   tone: gatewayBadgeTone,
                 }}
-                rows={gatewayRows}
+                rows={derived.gatewayRows}
               />
             </div>
 
@@ -1169,5 +970,94 @@ export default function DashboardPage() {
         </main>
       </SignedIn>
     </DashboardShell>
+  );
+}
+                                 variant="comment"
+                                />
+                              </div>
+                              <p className="mt-0.5 text-xs uppercase tracking-wider text-slate-500">
+                                {event.event_type}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right text-[11px] text-slate-500">
+                              <p>{formatRelativeTimestamp(event.created_at)}</p>
+                              <p>{formatTimestamp(event.created_at)}</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="flex h-[240px] flex-col items-center justify-center rounded-lg border border-slate-200 bg-white text-sm text-slate-500">
+                      <Shield className="mb-2 h-5 w-5 text-slate-400" />
+                      No activity yet
+                      <p className="mt-1 text-xs text-slate-500">Activity appears here when events are emitted.</p>
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
+          </div>
+        </main>
+      </SignedIn>
+    </DashboardShell>
+  );
+}
+        recentLogs.map((event) => {
+                      const eventHref = buildActivityEventHref(event);
+                      return (
+                        <div
+                          key={event.id}
+                          role="link"
+                          tabIndex={0}
+                        aria-label={`Open related context for ${event.event_type} activity`}
+                          onClick={(interactionEvent) =>
+                            handleLogRowClick(interactionEvent, eventHref)
+                          }
+                          onKeyDown={(interactionEvent) =>
+                            handleLogRowKeyDown(interactionEvent, eventHref)
+                          }
+                          className="cursor-pointer overflow-hidden rounded-lg border border-slate-200 bg-white px-3 py-2 transition hover:border-slate-300 focus-visible:border-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1 overflow-hidden">
+                              <div className="break-words text-sm font-medium text-slate-900 [&_ol]:mb-0 [&_p]:mb-0 [&_pre]:my-1 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_ul]:mb-0">
+                                <Markdown
+                                  content={event.message?.trim() || event.event_type}
+                                  variant="comment"
+                                />
+                              </div>
+                              <p className="mt-0.5 text-xs uppercase tracking-wider text-slate-500">
+                                {event.event_type}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right text-[11px] text-slate-500">
+                              <p>{formatRelativeTimestamp(event.created_at)}</p>
+                              <p>{formatTimestamp(event.created_at)}</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="flex h-[240px] flex-col items-center justify-center rounded-lg border border-slate-200 bg-white text-sm text-slate-500">
+                      <Shield className="mb-2 h-5 w-5 text-slate-400" />
+                      No activity yet
+                      <p className="mt-1 text-xs text-slate-500">Activity appears here when events are emitted.</p>
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
+          </div>
+        </main>
+      </SignedIn>
+    </DashboardShell>
+  );
+}
+/DashboardShell>
+  );
+}
+
   );
 }
