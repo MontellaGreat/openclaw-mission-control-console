@@ -158,17 +158,3 @@ export default function GatewaysPage() {
     </>
   );
 }
-       <>
-            This removes the gateway connection from Mission Control. Boards
-            using it will need a new gateway assigned.
-          </>
-        }
-        errorMessage={deleteMutation.error?.message}
-        errorStyle="text"
-        cancelVariant="ghost"
-        onConfirm={handleDelete}
-        isConfirming={deleteMutation.isPending}
-      />
-    </>
-  );
-}

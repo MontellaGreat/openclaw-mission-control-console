@@ -11,6 +11,7 @@ import {
   Folder,
   Building2,
   LayoutGrid,
+  Monitor,
   Network,
   Settings,
   Store,
@@ -92,6 +93,18 @@ export function DashboardSidebar() {
               >
                 <Activity className="h-4 w-4" />
                 Live feed
+              </Link>
+              <Link
+                href="/star-office"
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-700 transition",
+                  pathname.startsWith("/star-office")
+                    ? "bg-blue-100 text-blue-800 font-medium"
+                    : "hover:bg-slate-100",
+                )}
+              >
+                <Monitor className="h-4 w-4" />
+                Star Office
               </Link>
             </div>
           </div>

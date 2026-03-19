@@ -1538,28 +1538,3 @@ export default function ActivityPage() {
     </DashboardShell>
   );
 }
-     {hasUnresolvedDeepLink ? (
-                  <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
-                    Requested activity item is not in the current feed window yet.
-                  </div>
-                ) : null}
-                <ActivityFeed
-                  isLoading={isFeedLoading}
-                  errorMessage={feedError}
-                  items={orderedFeed}
-                  renderItem={(item) => (
-                    <FeedCard
-                      key={item.id}
-                      item={item}
-                      isHighlighted={highlightedFeedItemId === item.id}
-                    />
-                  )}
-                />
-              </div>
-            </main>
-          </SignedIn>
-        </>
-      ) : null}
-    </DashboardShell>
-  );
-}

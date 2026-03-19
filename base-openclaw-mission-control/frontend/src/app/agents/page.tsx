@@ -190,9 +190,3 @@ export default function AgentsPage() {
     </>
   );
 }
-        isConfirming={deleteMutation.isPending}
-      />
-    </>
-  );
-}
-}
