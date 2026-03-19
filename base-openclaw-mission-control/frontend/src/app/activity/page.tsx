@@ -35,6 +35,7 @@ import { ActivityFeed } from "@/components/activity/ActivityFeed";
 import { SignedOutPanel } from "@/components/auth/SignedOutPanel";
 import { DashboardSidebar } from "@/components/organisms/DashboardSidebar";
 import { DashboardShell } from "@/components/templates/DashboardShell";
+import { ActivityOpsSummary } from "@/components/mission-control/ActivityOpsSummary";
 import { createExponentialBackoff } from "@/lib/backoff";
 import {
   DEFAULT_HUMAN_LABEL,
@@ -1518,6 +1519,8 @@ export default function ActivityPage() {
                     Requested activity item is not in the current feed window yet.
                   </div>
                 ) : null}
+                <ActivityOpsSummary />
+
                 <ActivityFeed
                   isLoading={isFeedLoading}
                   errorMessage={feedError}

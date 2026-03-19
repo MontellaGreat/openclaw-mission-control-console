@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { GatewaysTable } from "@/components/gateways/GatewaysTable";
 import { DashboardPageLayout } from "@/components/templates/DashboardPageLayout";
+import { GatewayOpsSummary } from "@/components/mission-control/GatewayOpsSummary";
 import { buttonVariants } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 
@@ -113,7 +114,9 @@ export default function GatewaysPage() {
         adminOnlyMessage="Only organization owners and admins can access gateways."
         stickyHeader
       >
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <GatewayOpsSummary gateways={gateways} />
+
+        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <GatewaysTable
             gateways={gateways}
             isLoading={gatewaysQuery.isLoading}
