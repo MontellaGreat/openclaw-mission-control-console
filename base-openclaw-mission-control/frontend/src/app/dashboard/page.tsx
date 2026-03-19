@@ -22,6 +22,7 @@ import { DashboardSidebar } from "@/components/organisms/DashboardSidebar";
 import { DashboardShell } from "@/components/templates/DashboardShell";
 import { Markdown } from "@/components/atoms/Markdown";
 import { SignedOutPanel } from "@/components/auth/SignedOutPanel";
+import { ConsoleHero } from "@/components/mission-control/ConsoleHero";
 import { ApiError } from "@/api/mutator";
 import {
   type dashboardMetricsApiV1MetricsDashboardGetResponse,
@@ -817,6 +818,15 @@ export default function DashboardPage() {
       tone: gatewayHealthErrorCount + gatewayDisconnectedCount > 0 ? "warning" : "success",
     },
   ];
+
+  const operatorSummary =
+    gatewayConnectedCount === 0 && gatewayTargets.length > 0
+      ? "网关未连通，当前优先检查网关配置与连接状态。"
+      : pendingApprovalsTotal > 0
+        ? `当前有 ${formatCount(pendingApprovalsTotal)} 个待审批事项，优先处理阻塞任务。`
+        : errorRateMetric > 0
+          ? `近 ${DASHBOARD_RANGE_LABEL} 内存在异常波动，建议优先查看最近活动与失败任务。`
+          : "系统整体稳定，可以继续查看任务流、节点与会话状态。";
   const pendingApprovalItems = metrics?.pending_approvals.items ?? [];
   const pendingApprovalsTotal = metrics?.pending_approvals.total ?? 0;
   const hasPendingApprovals = pendingApprovalItems.length > 0;
@@ -908,7 +918,19 @@ export default function DashboardPage() {
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <ConsoleHero
+              title="自有 OpenClaw 控制台"
+              summary={operatorSummary}
+              status={gatewayStatusLabel === "All connected" ? "系统可继续调度" : gatewayStatusLabel}
+              details={[
+                { label: "在线 Agent", value: formatCount(activeAgentsMetric) },
+                { label: "运行任务", value: formatCount(tasksInProgressMetric) },
+                { label: "待审批", value: formatCount(pendingApprovalsTotal) },
+                { label: "活跃会话", value: formatCount(activeSessions) },
+              ]}
+            />
+
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
               <TopMetricCard
                 title="Online Agents"
                 value={formatCount(activeAgentsMetric)}
