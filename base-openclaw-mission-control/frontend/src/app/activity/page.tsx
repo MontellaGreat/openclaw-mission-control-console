@@ -223,22 +223,7 @@ const roleFromAgent = (agent?: Agent | null): string | null => {
   return trimmed || null;
 };
 
-const eventLabel = (eventType: FeedEventType): string => {
-  if (eventType === "task.comment") return "Comment";
-  if (eventType === "task.created") return "Created";
-  if (eventType === "task.status_changed") return "Status";
-  if (eventType === "board.chat") return "Chat";
-  if (eventType === "board.command") return "Command";
-  if (eventType === "agent.created") return "Agent";
-  if (eventType === "agent.online") return "Online";
-  if (eventType === "agent.offline") return "Offline";
-  if (eventType === "agent.updated") return "Agent update";
-  if (eventType === "approval.created") return "Approval";
-  if (eventType === "approval.updated") return "Approval update";
-  if (eventType === "approval.approved") return "Approved";
-  if (eventType === "approval.rejected") return "Rejected";
-  return "Updated";
-};
+const eventLabel = (eventType: FeedEventType): string => selectActivityEventLabel(eventType);
 
 const eventPillClass = (eventType: FeedEventType): string => {
   if (eventType === "task.comment") {
@@ -1528,6 +1513,31 @@ export default function ActivityPage() {
 
               <div className="p-4 md:p-8">
                 {hasUnresolvedDeepLink ? (
+                  <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+                    Requested activity item is not in the current feed window yet.
+                  </div>
+                ) : null}
+                <ActivityFeed
+                  isLoading={isFeedLoading}
+                  errorMessage={feedError}
+                  items={orderedFeed}
+                  renderItem={(item) => (
+                    <FeedCard
+                      key={item.id}
+                      item={item}
+                      isHighlighted={highlightedFeedItemId === item.id}
+                    />
+                  )}
+                />
+              </div>
+            </main>
+          </SignedIn>
+        </>
+      ) : null}
+    </DashboardShell>
+  );
+}
+     {hasUnresolvedDeepLink ? (
                   <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
                     Requested activity item is not in the current feed window yet.
                   </div>
