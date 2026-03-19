@@ -95,7 +95,7 @@ export default function GatewaysPage() {
           forceRedirectUrl: "/gateways",
         }}
         title="Gateways"
-        description="Manage OpenClaw gateway connections used by boards"
+        description={`Manage OpenClaw gateway connections used by boards · ${gatewayRows.length} total`}
         headerActions={
           isAdmin && gateways.length > 0 ? (
             <Link
@@ -145,6 +145,20 @@ export default function GatewaysPage() {
         title="Delete gateway?"
         description={
           <>
+            This removes the gateway connection from Mission Control. Boards
+            using it will need a new gateway assigned.
+          </>
+        }
+        errorMessage={deleteMutation.error?.message}
+        errorStyle="text"
+        cancelVariant="ghost"
+        onConfirm={handleDelete}
+        isConfirming={deleteMutation.isPending}
+      />
+    </>
+  );
+}
+       <>
             This removes the gateway connection from Mission Control. Boards
             using it will need a new gateway assigned.
           </>

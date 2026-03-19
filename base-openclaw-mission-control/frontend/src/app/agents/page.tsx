@@ -130,7 +130,7 @@ export default function AgentsPage() {
           signUpForceRedirectUrl: "/agents",
         }}
         title="Agents"
-        description={`${agents.length} agent${agents.length === 1 ? "" : "s"} total.`}
+        description={`${agentRows.length} agent${agentRows.length === 1 ? "" : "s"} total.`}
         headerActions={
           agents.length > 0 ? (
             <Button onClick={() => router.push("/agents/new")}>
@@ -189,4 +189,10 @@ export default function AgentsPage() {
       />
     </>
   );
+}
+        isConfirming={deleteMutation.isPending}
+      />
+    </>
+  );
+}
 }
