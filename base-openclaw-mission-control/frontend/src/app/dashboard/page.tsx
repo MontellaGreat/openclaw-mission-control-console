@@ -2,15 +2,15 @@
 
 export const dynamic = "force-dynamic";
 
-import Link from "next/link";
-import { ArrowUpRight, Bot, LayoutGrid, Shield, Timer } from "lucide-react";
+import { Bot, LayoutGrid, Shield, Timer } from "lucide-react";
 
 import { DashboardSidebar } from "@/components/organisms/DashboardSidebar";
 import { DashboardShell } from "@/components/templates/DashboardShell";
 import { ConsoleHero } from "@/components/mission-control/ConsoleHero";
-import { StarOfficeEmbed } from "@/components/mission-control/StarOfficeEmbed";
 import { StaffOverview } from "@/components/mission-control/StaffOverview";
 import { TaskRail } from "@/components/mission-control/TaskRail";
+import { ExecutionBoard } from "@/components/mission-control/ExecutionBoard";
+import { BuildRoadmap } from "@/components/mission-control/BuildRoadmap";
 import { dashboardSeed } from "@/lib/mission-control/dashboard-seed";
 
 function MetricCard({
@@ -62,8 +62,8 @@ export default function DashboardPage() {
         <div className="p-4 md:p-8">
           <ConsoleHero
             title="自有 OpenClaw 控制中心"
-            summary="首页主位已经纠正回控制中心面板。当前以 Mission Control 为基站，Star Office 作为独立页和首页嵌入模块存在，不再反客为主。"
-            status="控制中心面板为主，Star Office 为接入模块"
+            summary="现在正式按主文档里的执行顺序推进。首页只保留控制中心面板，不再混入 Star Office。后续工作围绕节点、任务、日志、异常与多 Agent 协作链路展开。"
+            status="控制中心主面板已稳定，进入真实任务拆分与制作"
             details={[
               { label: "在线 Agent", value: String(dashboardSeed.metrics.onlineAgents) },
               { label: "运行任务", value: String(dashboardSeed.metrics.runningTasks) },
@@ -90,28 +90,9 @@ export default function DashboardPage() {
             <StaffOverview />
           </section>
 
-          <section className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-            <StarOfficeEmbed />
-            <section className="rounded-xl border border-slate-200 bg-white p-4 md:p-6 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-900">Star Office 已接入</h3>
-                  <p className="mt-1 text-sm text-slate-500">Star Office 保留独立页和首页嵌入位，但首页主位已经回到控制中心面板。</p>
-                </div>
-                <Link
-                  href="/star-office"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  打开独立页
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <div className="mt-4 space-y-3 text-sm text-slate-600">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">`/` 默认进入控制中心 Dashboard</div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">`/star-office` 为控制台内独立办公室页</div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">`/star-office/` 保留原始办公室单独访问能力</div>
-              </div>
-            </section>
+          <section className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1fr]">
+            <ExecutionBoard />
+            <BuildRoadmap />
           </section>
         </div>
       </main>
