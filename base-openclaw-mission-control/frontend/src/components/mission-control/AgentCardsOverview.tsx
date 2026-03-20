@@ -1,5 +1,10 @@
 import type { AgentRead } from "@/api/generated/model";
 
+type AgentCardActivity = {
+  boardNameById?: Map<string, string>;
+  latestActivityByAgentId?: Map<string, string>;
+};
+
 function tone(status?: string | null) {
   const value = (status ?? "").toLowerCase();
   if (value.includes("online") || value.includes("working") || value.includes("busy")) {
@@ -16,7 +21,14 @@ function tone(status?: string | null) {
 
 function label(status?: string | null) {
   const value = (status ?? "").trim();
-  return value.length > 0 ? value : "unknown";
+  if (!value) return "未知";
+  if (value === "online") return "在线";
+  if (value === "offline") return "离线";
+  if (value === "busy") return "忙碌";
+  if (value === "working") return "执行中";
+  if (value === "idle") return "空闲";
+  if (value === "error") return "异常";
+  return value;
 }
 
 function formatTime(value?: string | null) {
@@ -31,7 +43,11 @@ function formatTime(value?: string | null) {
   });
 }
 
-export function AgentCardsOverview({ agents }: { agents: AgentRead[] }) {
+export function AgentCardsOverview({
+  agents,
+  boardNameById,
+  latestActivityByAgentId,
+}: { agents: AgentRead[] } & AgentCardActivity) {
   const online = agents.filter((agent) => {
     const status = (agent.status ?? "").toLowerCase();
     return status.includes("online") || status.includes("working") || status.includes("busy");
@@ -74,10 +90,10 @@ export function AgentCardsOverview({ agents }: { agents: AgentRead[] }) {
               </span>
             </div>
             <div className="mt-3 grid grid-cols-1 gap-2 text-sm text-slate-700 md:grid-cols-2">
-              <div>Board：{agent.board_id || "未分配"}</div>
+              <div>所属看板：{(agent.board_id && boardNameById?.get(agent.board_id)) || agent.board_id || "未分配"}</div>
               <div>最近心跳：{formatTime(agent.last_seen_at)}</div>
               <div>最近更新：{formatTime(agent.updated_at)}</div>
-              <div>Agent ID：{agent.id}</div>
+              <div>最近活动：{latestActivityByAgentId?.get(agent.id) || "暂无活动"}</div>
             </div>
           </article>
         ))}

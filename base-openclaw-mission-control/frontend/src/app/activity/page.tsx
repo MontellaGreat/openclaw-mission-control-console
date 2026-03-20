@@ -45,7 +45,7 @@ import {
 import { apiDatetimeToMs, parseApiDatetime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { usePageActive } from "@/hooks/usePageActive";
-import { selectRecentActivity, selectActivityEventLabel } from "@/lib/mission-control/activity-selectors";
+import { selectActivityEventLabel } from "@/lib/mission-control/activity-selectors";
 
 const SSE_RECONNECT_BACKOFF = {
   baseMs: 1_000,
@@ -1484,7 +1484,7 @@ export default function ActivityPage() {
         <>
           <SignedOut>
             <SignedOutPanel
-              message="Sign in to view the feed."
+              message="登录后查看活动流。"
               forceRedirectUrl="/activity"
               signUpForceRedirectUrl="/activity"
               mode="redirect"
@@ -1501,12 +1501,11 @@ export default function ActivityPage() {
                       <div className="flex items-center gap-2">
                         <ActivityIcon className="h-5 w-5 text-slate-600" />
                         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-                          Live feed
+                          实时活动流
                         </h1>
                       </div>
                       <p className="mt-1 text-sm text-slate-500">
-                        Realtime task, approval, agent, and board-chat activity
-                        across all boards.
+                        聚合全部看板的任务、审批、Agent 与看板聊天事件。
                       </p>
                     </div>
                   </div>
@@ -1516,7 +1515,7 @@ export default function ActivityPage() {
               <div className="p-4 md:p-8">
                 {hasUnresolvedDeepLink ? (
                   <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
-                    Requested activity item is not in the current feed window yet.
+                    当前活动窗口里还没有这条记录，请稍后重试或扩大查询范围。
                   </div>
                 ) : null}
                 <ActivityOpsSummary />

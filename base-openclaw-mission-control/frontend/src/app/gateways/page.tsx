@@ -92,11 +92,11 @@ export default function GatewaysPage() {
     <>
       <DashboardPageLayout
         signedOut={{
-          message: "Sign in to view gateways.",
+          message: "登录后查看 Gateway 页面。",
           forceRedirectUrl: "/gateways",
         }}
-        title="Gateways"
-        description={`Manage OpenClaw gateway connections used by boards · ${gatewayRows.length} total`}
+        title="节点 / Gateway 运行态"
+        description={`当前共 ${gateways.length} 个 Gateway，用于承接看板连接与运行态。`}
         headerActions={
           isAdmin && gateways.length > 0 ? (
             <Link
@@ -106,12 +106,12 @@ export default function GatewaysPage() {
                 variant: "primary",
               })}
             >
-              Create gateway
+              新建 Gateway
             </Link>
           ) : null
         }
         isAdmin={isAdmin}
-        adminOnlyMessage="Only organization owners and admins can access gateways."
+        adminOnlyMessage="仅组织所有者和管理员可访问 Gateway 页面。"
         stickyHeader
       >
         <GatewayOpsSummary gateways={gateways} />
@@ -126,11 +126,10 @@ export default function GatewaysPage() {
             stickyHeader
             onDelete={setDeleteTarget}
             emptyState={{
-              title: "No gateways yet",
-              description:
-                "Create your first gateway to connect boards and start managing your OpenClaw connections.",
+              title: "还没有 Gateway",
+              description: "先创建第一个 Gateway，再接入看板和 OpenClaw 连接。",
               actionHref: "/gateways/new",
-              actionLabel: "Create your first gateway",
+              actionLabel: "创建第一个 Gateway",
             }}
           />
         </div>

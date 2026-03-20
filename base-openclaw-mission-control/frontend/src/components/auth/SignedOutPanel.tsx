@@ -16,7 +16,7 @@ export function SignedOutPanel({
   forceRedirectUrl,
   signUpForceRedirectUrl,
   mode = "modal",
-  buttonLabel = "Sign in",
+  buttonLabel = "登录",
   buttonTestId,
 }: SignedOutPanelProps) {
   return (

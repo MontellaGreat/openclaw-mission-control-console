@@ -11,7 +11,6 @@ import {
   Folder,
   Building2,
   LayoutGrid,
-  Monitor,
   Network,
   Settings,
   Store,
@@ -267,7 +266,5 @@ export function DashboardSidebar() {
         </div>
       </div>
     </aside>
-  );
-}
   );
 }

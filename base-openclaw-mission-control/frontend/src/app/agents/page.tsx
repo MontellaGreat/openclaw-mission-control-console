@@ -22,6 +22,10 @@ import {
   useListAgentsApiV1AgentsGet,
 } from "@/api/generated/agents/agents";
 import {
+  type listActivityApiV1ActivityGetResponse,
+  useListActivityApiV1ActivityGet,
+} from "@/api/generated/activity/activity";
+import {
   type listBoardsApiV1BoardsGetResponse,
   getListBoardsApiV1BoardsGetQueryKey,
   useListBoardsApiV1BoardsGet,
@@ -79,6 +83,20 @@ export default function AgentsPage() {
     },
   });
 
+  const activityQuery = useListActivityApiV1ActivityGet<
+    listActivityApiV1ActivityGetResponse,
+    ApiError
+  >(
+    { limit: 100, offset: 0 },
+    {
+      query: {
+        enabled: Boolean(isSignedIn && isAdmin),
+        refetchInterval: 20_000,
+        refetchOnMount: "always",
+      },
+    },
+  );
+
   const boards = useMemo(
     () =>
       boardsQuery.data?.status === 200
@@ -93,6 +111,32 @@ export default function AgentsPage() {
         : [],
     [agentsQuery.data],
   );
+  const activityItems = useMemo(
+    () =>
+      activityQuery.data?.status === 200
+        ? (activityQuery.data.data.items ?? [])
+        : [],
+    [activityQuery.data],
+  );
+  const boardNameById = useMemo(
+    () => new Map(boards.map((board) => [board.id, board.name])),
+    [boards],
+  );
+  const latestActivityByAgentId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of activityItems) {
+      if (!item.agent_id || map.has(item.agent_id)) {
+        continue;
+      }
+      const message = item.message?.trim();
+      if (message) {
+        map.set(item.agent_id, message);
+        continue;
+      }
+      map.set(item.agent_id, item.event_type);
+    }
+    return map;
+  }, [activityItems]);
 
   const deleteMutation = useDeleteAgentApiV1AgentsAgentIdDelete<
     ApiError,
@@ -126,24 +170,28 @@ export default function AgentsPage() {
     <>
       <DashboardPageLayout
         signedOut={{
-          message: "Sign in to view agents.",
+          message: "登录后查看 Agent 页面。",
           forceRedirectUrl: "/agents",
           signUpForceRedirectUrl: "/agents",
         }}
-        title="Agents"
-        description={`${agentRows.length} agent${agentRows.length === 1 ? "" : "s"} total.`}
+        title="员工 / Agent 一览"
+        description={`当前共 ${agents.length} 个 Agent。`}
         headerActions={
           agents.length > 0 ? (
             <Button onClick={() => router.push("/agents/new")}>
-              New agent
+              新建 Agent
             </Button>
           ) : null
         }
         isAdmin={isAdmin}
-        adminOnlyMessage="Only organization owners and admins can access agents."
+        adminOnlyMessage="仅组织所有者和管理员可访问 Agent 页面。"
         stickyHeader
       >
-        <AgentCardsOverview agents={agents} />
+        <AgentCardsOverview
+          agents={agents}
+          boardNameById={boardNameById}
+          latestActivityByAgentId={latestActivityByAgentId}
+        />
 
         <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <AgentsTable
@@ -156,11 +204,10 @@ export default function AgentsPage() {
             stickyHeader
             onDelete={setDeleteTarget}
             emptyState={{
-              title: "No agents yet",
-              description:
-                "Create your first agent to start executing tasks on this board.",
+              title: "还没有 Agent",
+              description: "先创建第一个 Agent，再开始在当前看板执行任务。",
               actionHref: "/agents/new",
-              actionLabel: "Create your first agent",
+              actionLabel: "创建第一个 Agent",
             }}
           />
         </div>

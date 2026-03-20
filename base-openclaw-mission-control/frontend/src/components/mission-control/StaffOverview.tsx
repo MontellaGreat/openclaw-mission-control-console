@@ -1,3 +1,9 @@
+import type { AgentRead } from "@/api/generated/model";
+
+type StaffOverviewProps = {
+  agents?: AgentRead[];
+};
+
 type StaffItem = {
   name: string;
   role: string;
@@ -6,20 +12,41 @@ type StaffItem = {
   lastUpdate: string;
 };
 
-const staff: StaffItem[] = [
+const fallbackStaff: StaffItem[] = [
   { name: "main", role: "总控", status: "执行中", currentTask: "控制中心首页纠偏", lastUpdate: "刚刚" },
   { name: "tieshou", role: "研发执行", status: "执行中", currentTask: "前端切片", lastUpdate: "2 分钟前" },
-  { name: "pianchang", role: "UI / UX", status: "待命", currentTask: "Dashboard 细化", lastUpdate: "5 分钟前" },
-  { name: "tanzhen", role: "调研", status: "待命", currentTask: "参考项目复核", lastUpdate: "8 分钟前" },
 ];
 
-export function StaffOverview() {
+const toStatusLabel = (status?: string | null) => {
+  switch ((status ?? "").trim()) {
+    case "online":
+      return "在线";
+    case "offline":
+      return "离线";
+    case "busy":
+      return "忙碌";
+    default:
+      return "待命";
+  }
+};
+
+export function StaffOverview({ agents }: StaffOverviewProps) {
+  const staff = agents && agents.length > 0
+    ? agents.map((agent) => ({
+        name: agent.name,
+        role: typeof agent.identity_profile?.role === "string" ? agent.identity_profile.role : "Agent",
+        status: toStatusLabel(agent.status),
+        currentTask: agent.identity_template ?? agent.soul_template ?? "暂无任务摘要",
+        lastUpdate: agent.last_seen_at ? new Date(agent.last_seen_at).toLocaleString() : "暂无",
+      }))
+    : fallbackStaff;
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 md:p-6 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-slate-900">员工一览</h3>
-          <p className="mt-1 text-sm text-slate-500">吸收 `crshdn/mission-control` 风格，先用卡片化概览表达团队工作态。</p>
+          <p className="mt-1 text-sm text-slate-500">优先展示真实 Agent 运行态，缺少字段时再降级显示。</p>
         </div>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">

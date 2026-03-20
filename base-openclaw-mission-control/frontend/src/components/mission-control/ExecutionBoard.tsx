@@ -8,19 +8,25 @@ const slices = [
   {
     id: 'slice-02',
     title: '节点 / Gateway 统一视图',
-    scope: 'Gateways 页加入状态摘要、后续接节点详情抽屉',
+    scope: 'Gateways 页加入状态摘要，下一步补节点视图与详情抽屉',
     status: '待推进',
   },
   {
     id: 'slice-03',
     title: '任务 / 会话详情链路',
-    scope: '从首页异常进入任务详情、执行时间轴、错误摘要',
+    scope: '从首页或日志入口进入任务详情、执行时间轴、错误摘要',
     status: '待推进',
   },
   {
     id: 'slice-04',
     title: '日志 / 告警页',
     scope: '从 Activity 过渡到日志/告警观察位与异常聚类',
+    status: '待推进',
+  },
+  {
+    id: 'slice-05',
+    title: '真实接口接线',
+    scope: '把当前种子数据逐步替换成真实 hooks / selector / adapter',
     status: '待推进',
   },
 ];

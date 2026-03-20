@@ -34,7 +34,7 @@ export function buildDashboardDerivedState(args: {
   recentLogs: ActivityEventRead[];
 }): DashboardDerivedState {
   const {
-    agentsLength,
+    agentsLength: _agentsLength,
     onlineAgents,
     inboxTasksMetric,
     inProgressTasksMetric,

@@ -20,23 +20,5 @@ export function useDashboardState(args: {
   pendingApprovalsTotal: number;
   recentLogs: ActivityEventRead[];
 }) {
-  return useMemo(
-    () => buildDashboardDerivedState(args),
-    [
-      args.agentsLength,
-      args.onlineAgents,
-      args.inboxTasksMetric,
-      args.inProgressTasksMetric,
-      args.reviewTasksMetric,
-      args.doneTasksMetric,
-      args.tasksInProgressMetric,
-      args.errorRateMetric,
-      args.throughputTotal,
-      args.completionDaysCount,
-      args.gatewayTargetsLength,
-      args.gatewaySnapshots,
-      args.pendingApprovalsTotal,
-      args.recentLogs,
-    ],
-  );
+  return useMemo(() => buildDashboardDerivedState(args), [args]);
 }
