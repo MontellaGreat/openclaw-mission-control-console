@@ -1,87 +1,83 @@
-# OpenClaw Console 真实数据映射优先级表
+# OpenClaw Console 真实数据映射优先级
 
-- 状态：第二版
 - 时间：2026-03-20
-- 目标：明确 `Dashboard / Agents / Gateways / Activity` 从 seed 展示推进到真实接线时，先接什么、为什么先接、落到哪里。
+- 状态：第一版
+- 目标：把 `Dashboard / Agents / Gateways / Activity` 从 seed 展示逐步推进到真实状态接线。
 
-## 优先级判断原则
-- 先接能直接影响“系统判断”的数据
-- 先接已有 API / stream 能稳定拿到的数据
-- 先接跨页面可复用的数据层
-- 后接装饰性指标与衍生分析
+## 总原则
+- 优先接“判断系统状态最关键”的字段
+- 优先复用现有 API / stream / snapshot，不轻易改 schema
+- 先做读链路闭环，再补写操作与高级筛选
 
-## P0：必须先打通
-### 1. Dashboard KPI
-| 页面 | 模块 | 字段 | 当前状态 | 数据来源 | 备注 |
-|---|---|---|---|---|---|
-| Dashboard | KPI | onlineAgents | 已部分真实 | `agents` / agent stream | 首页第一判断位 |
-| Dashboard | KPI | tasksInProgress | 已部分真实 | `tasks` / board snapshot / task stream | 任务态势核心 |
-| Dashboard | KPI | pendingApprovals | 已部分真实 | `approvals` / board snapshot / approval stream | 风险与待处理核心 |
-| Dashboard | KPI | activeSessions | 暂保守 | gateway / board snapshot / 后续 session 来源 | 先保留保守值，可后补 |
+## P0 - 必须先打通
+### Dashboard
+| 模块 | 目标字段 | 当前状态 | 推荐来源 | 说明 |
+|---|---|---|---|---|
+| KPI | 在线 Agent 数 | 已部分真实 | `agents` | 直接基于 agent status 聚合 |
+| KPI | 运行任务数 | 已部分真实 | `tasks` / board snapshot | 统一 running / queued / blocked 口径 |
+| KPI | 待审批数 | 已部分真实 | `approvals` / board snapshot | 按 board 聚合 |
+| KPI | 活跃会话数 | 保守估算 | gateway / board snapshot | 先定义临时统计口径 |
+| TaskRail | 最近任务态势 | 已部分真实 | `tasks stream` | 优先显示进行中 / 失败 / 待处理 |
+| StaffOverview | 员工工作态 | 已部分真实 | `agents` + `activity` | 展示状态、board、session、最近活动 |
 
-### 2. Dashboard 主面板
-| 页面 | 模块 | 字段 | 当前状态 | 数据来源 | 备注 |
-|---|---|---|---|---|---|
-| Dashboard | StaffOverview | agents, status, current load, latest activity | 部分真实 | `agents` + `activity` + board snapshot | 员工一览是首页灵魂模块 |
-| Dashboard | TaskRail | live tasks, blocked tasks, task summaries | 部分真实 | `tasks` + `activity` + task stream | 决定首页是否真有控制感 |
-| Dashboard | Workload / Gateway / Focus | summary rows | 混合态 | 统一 selector 层 | 应逐步淘汰纯 seed 文案 |
+### Agents
+| 模块 | 目标字段 | 当前状态 | 推荐来源 | 说明 |
+|---|---|---|---|---|
+| 卡片 | status | 真实 | `agents` | 在线 / working / busy / offline 统一映射 |
+| 卡片 | board_id | 真实 | `agents` | 先保留 ID，后续映射 board 名 |
+| 卡片 | openclaw_session_id | 真实 | `agents` | 用于识别是否绑定会话 |
+| 卡片 | updated_at / last_seen_at | 真实 | `agents` | 用于识别长时间未更新 |
+| 卡片 | 最近活动摘要 | 缺失 | `activity` | 下一步补充到卡片或抽屉 |
 
-### 3. Activity 事件流
-| 页面 | 模块 | 字段 | 当前状态 | 数据来源 | 备注 |
-|---|---|---|---|---|---|
-| Activity | Feed | task events | 真实 | `activity` + task stream | 已是核心真实链路 |
-| Activity | Feed | approvals | 真实 | approval stream + snapshot | 已可做排查入口 |
-| Activity | Feed | board chat / commands | 真实 | board memory stream | 已形成上下文线索 |
-| Activity | Feed | agent online/offline/updated | 真实 | agent stream | 已形成运行态事件 |
+### Gateways
+| 模块 | 目标字段 | 当前状态 | 推荐来源 | 说明 |
+|---|---|---|---|---|
+| 摘要 | 总 gateway 数 | 真实 | `gateways` | 已可用 |
+| 摘要 | 配置完整度 | 缺失 | `gateways` | 可根据关键字段是否为空给出判断 |
+| 摘要 | 最近更新时间 | 真实 | `gateways` | 用于发现陈旧连接 |
+| 列表 | workspace_root / name / updated_at | 真实 | `gateways` | 当前已具备 |
 
-## P1：下一轮最该推进
-### 4. Agents 页面
-| 页面 | 模块 | 字段 | 当前状态 | 数据来源 | 备注 |
-|---|---|---|---|---|---|
-| Agents | AgentCardsOverview | 状态分布、忙闲分层、当前任务数 | 部分真实 | `agents` + `boards` + `tasks` | 需要更强工作态表达 |
-| Agents | AgentsTable | name/status/board/last_seen | 真实基础 | `agents` + `boards` | 已有对象层，需强化解释语义 |
-| Agents | 详情联动 | recent activity / related tasks | 未成型 | `activity` + `tasks` | 下一阶段重点 |
+### Activity
+| 模块 | 目标字段 | 当前状态 | 推荐来源 | 说明 |
+|---|---|---|---|---|
+| Feed | 任务事件 | 真实 | `activity` + `tasks stream` | 当前核心主链已具备 |
+| Feed | 审批事件 | 真实 | `approvals stream` | 当前已具备 |
+| Feed | Agent 变化 | 真实 | `agents stream` | 当前已具备 |
+| Feed | Board chat / command | 真实 | `board memory stream` | 当前已具备 |
+| Feed | 任务 / board 回跳 | 已部分真实 | route params | 继续校准跳转稳定性 |
 
-### 5. Gateways 页面
-| 页面 | 模块 | 字段 | 当前状态 | 数据来源 | 备注 |
-|---|---|---|---|---|---|
-| Gateways | GatewayOpsSummary | gateway health, usage, stale nodes | 初步真实 | `gateways` | 还缺运行态层 |
-| Gateways | GatewaysTable | name/workspace/updated_at | 真实基础 | `gateways` | 对象层已够，状态层不足 |
-| Gateways | 运行态补充 | connection status / assigned boards / recent issues | 未成型 | `gateways` + `boards` + `activity` | 要补成真正节点页 |
+## P1 - 第二阶段补强
+### Dashboard
+- 健康时间线：优先从 `activity` 聚合异常事件
+- 最近失败任务：从 `tasks` + `activity` 组合失败原因摘要
+- Current Focus：从真实任务与异常聚类中生成，不再只靠 seed
 
-## P2：完成控制中心闭环
-### 6. Dashboard 与 Activity 深钻取
-| 页面 | 模块 | 字段 | 当前状态 | 数据来源 | 备注 |
-|---|---|---|---|---|---|
-| Dashboard | failed tasks | latest failures / reason summary | 待增强 | `activity` + `tasks` | 直接影响异常定位速度 |
-| Dashboard | pending work | approvals / blocked items | 待增强 | `approvals` + `tasks` | 和执行板结合 |
-| Activity | filtering | by board / event / time / task | 部分具备 | URL + feed + API | 要把观察位做成排查位 |
-| Activity | clustering | alert groups / repeated failures | 未做 | `activity` 聚合层 | 可后补 |
+### Agents
+- board 名称映射：`boards`
+- 状态分布统计：基于 `agents` 实时聚合
+- 最近活动摘要：`activity`
+- 长时间无心跳 / 未绑定 session 的显式标记
 
-### 7. 会话与成本层
-| 页面 | 模块 | 字段 | 当前状态 | 数据来源 | 备注 |
-|---|---|---|---|---|---|
-| Dashboard | active sessions / throughput | 保守值 | 待定 | 需补 session 对象来源 | 暂不是阻塞项 |
-| 后续页 | token usage / ranking / event log | 未做 | 待定 | metrics / usage 层 | 属于运营增强层 |
+### Gateways
+- board 关联数
+- 最近任务触达情况
+- 可疑 gateway 标记（长时间未更新、名称缺失、路径异常）
 
-## 实施顺序建议
-1. 先收紧 `Dashboard` selector，减少纯 seed 文案
-2. 再把 `Agents` 的卡片总览接出“忙闲/负载/最近动作”
-3. 再把 `Gateways` 补成带运行态判断的节点页
-4. 最后做 `Activity` 的过滤、聚类、异常观察增强
+### Activity
+- 时间过滤
+- 事件类型过滤
+- 异常聚类
+- 失败任务直达
 
-## 需要统一的数据层
-- `dashboard selectors`：统一产出 KPI、summary rows、staff summaries、task summaries
-- `activity selectors`：统一产出事件标签、事件语义、失败原因摘要
-- `agent status selectors`：统一在线/忙碌/离线/异常判断
-- `gateway selectors`：统一网关健康、陈旧、风险判断
+## P2 - 后续扩展
+- token usage / ranking / event log 运营层
+- tasks / sessions 详情时间轴
+- logs / alerts 独立强化页
+- 节点资源状态、CPU / memory / network 等细粒度指标
 
-## 风险提醒
-- 如果继续大量使用 seed 文案，会让页面看起来像真系统，但判断不可依赖
-- 如果只补表格字段，不补状态语义，控制中心气质会退回 CRUD 平台
-- 如果不先冻结 selector 层，后面每页都会重复写一套判断逻辑
-
-## 下一步建议
-1. 先检查 `lib/dashboard/*` 和 `lib/mission-control/*` 的 selector 是否已足够承接 P0/P1
-2. 优先补 `Agents` 工作态聚合逻辑
-3. 再补 `Gateways` 运行态判断逻辑
+## 当前建议实施顺序
+1. Dashboard 的 KPI / TaskRail / StaffOverview 真数据口径统一
+2. Agents 卡片补最近活动摘要与 board 名称映射
+3. Gateways 补配置完整度与风险标记
+4. Activity 补过滤与异常聚类
+5. 再推进 Tasks / Sessions 深链路
